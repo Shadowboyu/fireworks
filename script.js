@@ -2,6 +2,10 @@
 const canvas = document.getElementById("fireworks");
 const ctx = canvas.getContext("2d");
 
+// ========================================
+// CONFIGURAÇÃO DO CANVAS
+// ========================================
+
 function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
@@ -10,11 +14,17 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener("resize", resizeCanvas);
 
-// Lista de partículas
+// ========================================
+// LISTAS
+// ========================================
+
 let particles = [];
 let rockets = [];
 
-// Cores mágicas
+// ========================================
+// CORES
+// ========================================
+
 const colors = [
     "#ff00ff",
     "#00ffff",
@@ -24,10 +34,14 @@ const colors = [
     "#00ff88"
 ];
 
-// Classe das partículas
+// ========================================
+// CLASSE PARTICLE
+// ========================================
+
 class Particle {
 
     constructor(x, y, color, angle, speed) {
+
         this.x = x;
         this.y = y;
         this.color = color;
@@ -41,6 +55,7 @@ class Particle {
     }
 
     update() {
+
         this.speedX *= this.friction;
         this.speedY *= this.friction;
 
@@ -53,10 +68,12 @@ class Particle {
     }
 
     draw() {
+
         ctx.save();
 
-        ctx.globalAlpha = this.alpha;
+        ctx.globalAlpha = Math.max(0, this.alpha);
         ctx.fillStyle = this.color;
+
         ctx.shadowBlur = 15;
         ctx.shadowColor = this.color;
 
@@ -67,53 +84,65 @@ class Particle {
         ctx.restore();
     }
 }
+
+// ========================================
+// CLASSE ROCKET
+// ========================================
+
 class Rocket {
 
     constructor(x, y) {
-    this.x = x;
-    this.y = y;
 
-    // Velocidade vertical
-    this.speedY = -(Math.random() * 3 + 7);
+        this.x = x;
+        this.y = y;
 
-    // Direção horizontal aleatória
-    this.speedX = Math.random() * 6 - 3;
+        // Velocidade vertical
+        this.speedY = -(Math.random() * 5 + 12);
 
-    // Curvatura aleatória
-    this.accelerationX = Math.random() * 0.08 - 0.04;
+        // Velocidade horizontal
+        this.speedX = Math.random() * 6 - 3;
 
-    // Cor do foguete
-    this.color = colors[
-        Math.floor(Math.random() * colors.length)
-    ];
+        // Curvatura aleatória
+        this.accelerationX = Math.random() * 0.08 - 0.04;
 
-    this.trail = [];
+        // Cor do foguete
+        this.color = colors[
+            Math.floor(Math.random() * colors.length)
+        ];
 
-    // Altura onde irá explodir
-    this.targetY = Math.random() * (canvas.height * 0.4);
-}
-  update() {
+        // Rasto luminoso
+        this.trail = [];
 
-    // Guardar a posição para criar o rasto
-    this.trail.push({
-        x: this.x,
-        y: this.y
-    });
-
-    if (this.trail.length > 8) {
-        this.trail.shift();
+        // Altura da explosão
+        this.targetY = Math.random() * (canvas.height * 0.4);
     }
 
-    // Alterar gradualmente a velocidade horizontal
-    this.speedX += this.accelerationX;
+    update() {
 
-    // Limitar a velocidade horizontal
-    this.speedX = Math.max(-5, Math.min(5, this.speedX));
+        // Guardar posição anterior
+        this.trail.push({
+            x: this.x,
+            y: this.y
+        });
 
-    // Atualizar posição
-    this.x += this.speedX;
-    this.y += this.speedY;
-}
+        // Limitar o comprimento do rasto
+        if (this.trail.length > 8) {
+            this.trail.shift();
+        }
+
+        // Alterar velocidade horizontal
+        this.speedX += this.accelerationX;
+
+        // Limitar velocidade horizontal
+        this.speedX = Math.max(
+            -5,
+            Math.min(5, this.speedX)
+        );
+
+        // Atualizar posição
+        this.x += this.speedX;
+        this.y += this.speedY;
+    }
 
     draw() {
 
@@ -121,9 +150,11 @@ class Rocket {
 
         ctx.strokeStyle = this.color;
         ctx.lineWidth = 3;
+
         ctx.shadowBlur = 15;
         ctx.shadowColor = this.color;
 
+        // Desenhar rasto
         ctx.beginPath();
 
         this.trail.forEach((point, index) => {
@@ -138,6 +169,7 @@ class Rocket {
 
         ctx.stroke();
 
+        // Desenhar cabeça do foguete
         ctx.fillStyle = "#ffffff";
         ctx.shadowBlur = 20;
 
@@ -148,6 +180,11 @@ class Rocket {
         ctx.restore();
     }
 }
+
+// ========================================
+// CRIAR FOGUETES
+// ========================================
+
 function createRocket() {
 
     const x = Math.random() * canvas.width;
@@ -156,18 +193,22 @@ function createRocket() {
     rockets.push(new Rocket(x, y));
 }
 
-// Criar uma explosão
+// ========================================
+// EXPLOSÃO NORMAL
+// ========================================
+
 function createExplosion(x, y) {
 
-    const particleCount = 100;
+    const particleCount = 180;
 
     for (let i = 0; i < particleCount; i++) {
 
-        // Escolher uma cor aleatória para cada partícula
+        // Cor aleatória para cada partícula
         const color = colors[
             Math.floor(Math.random() * colors.length)
         ];
 
+        // Distribuição circular
         const angle = (Math.PI * 2 * i) / particleCount;
 
         const speed = Math.random() * 5 + 2;
@@ -178,52 +219,14 @@ function createExplosion(x, y) {
     }
 }
 
-// Animar as partículas
-function animate() {
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    particles.forEach((particle, index) => {
-
-    particle.update();
-
-    if (particle.alpha <= 0) {
-        particles.splice(index, 1);
-    } else {
-        particle.draw();
-    }
-});
-rockets.forEach((rocket, index) => {
-
-    rocket.update();
-    rocket.draw();
-
-    if (rocket.y <= rocket.targetY) {
-
-        createExplosion(rocket.x, rocket.y);
-
-        rockets.splice(index, 1);
-    }
-});
-
-    requestAnimationFrame(animate);
-}
-
-animate();
-
-// Criar explosões automaticamente
-setInterval(() => {
-
-    const x = Math.random() * canvas.width;
-    const y = Math.random() * (canvas.height * 0.6);
-
-    createExplosion(x, y);
-
-
+// ========================================
+// EXPLOSÃO EM FORMA DE ESTRELA
+// ========================================
 
 function createStarExplosion(x, y) {
 
-    const particleCount = 150;
+    const particleCount = 220;
+
     const outerRadius = 120;
     const innerRadius = 45;
 
@@ -246,7 +249,7 @@ function createStarExplosion(x, y) {
 
     const particlesPerEdge = particleCount / 10;
 
-    // Distribuir partículas ao longo dos 10 lados
+    // Distribuir partículas pelos 10 lados
     for (let i = 0; i < particleCount; i++) {
 
         const edge = Math.floor(i / particlesPerEdge);
@@ -263,13 +266,15 @@ function createStarExplosion(x, y) {
         const dx = targetX - x;
         const dy = targetY - y;
 
+        // Escolher cor
         const color = colors[
             Math.floor(Math.random() * colors.length)
         ];
 
+        // Criar partícula
         const particle = new Particle(x, y, color, 0, 0);
 
-        // Controlar o movimento até ao formato da estrela
+        // Movimento até ao formato da estrela
         const friction = 0.90;
         const frames = 20;
 
@@ -286,8 +291,144 @@ function createStarExplosion(x, y) {
     }
 }
 
+function createSaturnExplosion(x, y) {
+
+    const planetParticles = 150;
+    const ringParticles = 250;
+
+    const planetRadius = 50;
+    const ringRadius = 110;
+
+    const friction = 0.90;
+    const frames = 20;
+
+    const factor = (1 - friction) /
+        (1 - Math.pow(friction, frames));
+
+    // ========================================
+    // PARTÍCULAS DO PLANETA
+    // ========================================
+
+    for (let i = 0; i < planetParticles; i++) {
+
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.random() * planetRadius;
+
+        const targetX = Math.cos(angle) * radius;
+        const targetY = Math.sin(angle) * radius;
+
+        const color = colors[
+            Math.floor(Math.random() * colors.length)
+        ];
+
+        const particle = new Particle(x, y, color, 0, 0);
+
+        particle.friction = friction;
+        particle.gravity = 0;
+
+        particle.speedX = targetX * factor;
+        particle.speedY = targetY * factor;
+
+        particles.push(particle);
+    }
+
+    // ========================================
+    // PARTÍCULAS DO ANEL
+    // ========================================
+
+    for (let i = 0; i < ringParticles; i++) {
+
+        const angle = Math.random() * Math.PI * 2;
+
+        const radius = ringRadius + Math.random() * 25;
+
+        const tilt = 0.4;
+
+        const targetX = Math.cos(angle) * radius;
+        const targetY = Math.sin(angle) * radius * tilt;
+
+        const color = colors[
+            Math.floor(Math.random() * colors.length)
+        ];
+
+        const particle = new Particle(x, y, color, 0, 0);
+
+        particle.friction = friction;
+        particle.gravity = 0;
+
+        particle.speedX = targetX * factor;
+        particle.speedY = targetY * factor;
+
+        particles.push(particle);
+    }
+}
 
 
-    }, 900);
+// ========================================
+// ANIMAÇÃO PRINCIPAL
+// ========================================
 
-setInterval(createRocket, 1000); 
+function animate() {
+
+    // Limpar o ecrã
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Atualizar partículas
+    for (let i = particles.length - 1; i >= 0; i--) {
+
+        const particle = particles[i];
+
+        particle.update();
+
+        if (particle.alpha <= 0) {
+            particles.splice(i, 1);
+        } else {
+            particle.draw();
+        }
+    }
+
+    // Atualizar foguetes
+    for (let i = rockets.length - 1; i >= 0; i--) {
+
+        const rocket = rockets[i];
+
+        rocket.update();
+        rocket.draw();
+
+        if (rocket.y <= rocket.targetY) {
+      const chance = Math.random();
+
+if (chance < 0.4) {
+    createExplosion(rocket.x, rocket.y);
+} else if (chance < 0.8) {
+    createStarExplosion(rocket.x, rocket.y);
+} else {
+    createSaturnExplosion(rocket.x, rocket.y);
+}
+
+    rockets.splice(i, 1);
+}
+    }
+
+    // Repetir animação
+    requestAnimationFrame(animate);
+}
+
+// ========================================
+// INICIAR PROJETO
+// ========================================
+
+animate();
+
+// Lançar foguetes automaticamente
+setInterval(createRocket, 150);
+
+// Criar explosões espontâneas
+setInterval(() => {
+
+    const x = Math.random() * canvas.width;
+    const y = Math.random() * (canvas.height * 0.6);
+
+    createExplosion(x, y);
+
+}, 250);
